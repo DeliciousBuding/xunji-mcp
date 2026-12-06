@@ -18,7 +18,7 @@ The GitHub Pages site is a public, bilingual project introduction. It contains s
 | `.github/workflows/pages.yml` | GitHub Pages build and deployment                    |
 
 ```bash
-npm run site:build
+pnpm run site:build
 ```
 
 The build writes `dist/site/index.html` and `dist/site/zh/index.html`, together with local CSS, JavaScript, images, a sitemap, and robots.txt. `dist/` is gitignored. The build uses Node.js only; no server, secret, or upstream request is needed.
@@ -51,8 +51,8 @@ README displays the 2× PNG at a maximum width of 1280 CSS pixels and lets GitHu
 To reproduce the PNG exports, install development dependencies and use an installed Edge browser:
 
 ```bash
-npm ci
-npm run cover:render
+pnpm install --frozen-lockfile
+pnpm run cover:render
 ```
 
 `playwright-core` launches the local browser headlessly, opens `site/cover.html`

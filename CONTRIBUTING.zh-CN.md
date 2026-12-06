@@ -20,11 +20,11 @@
 ## 开发
 
 ```bash
-npm ci
+pnpm install --frozen-lockfile
 cp wrangler.example.jsonc wrangler.jsonc
-npm run cf-typegen
-npm run typecheck
-npm test
+pnpm run cf-typegen
+pnpm run typecheck
+pnpm test
 node scripts/secret-scan.mjs --history
 ```
 
@@ -35,7 +35,7 @@ node scripts/secret-scan.mjs --history
 测试通过 `@cloudflare/vitest-pool-workers` 在 workerd 中运行。
 上游 HTTP 使用 stub，测试不访问真实训记账号。
 
-`npm run check` 还包括 lint 和格式检查。仅修改文档时，
+`pnpm run check` 还包括 lint 和格式检查。仅修改文档时，
 格式化变更的 Markdown 并检查链接，汇报实际执行的检查。
 不要为验证文案运行生产探测。
 

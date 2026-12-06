@@ -16,7 +16,7 @@
 安装仓库依赖并创建私有配置：
 
 ```bash
-npm ci
+pnpm install --frozen-lockfile
 cp wrangler.example.jsonc wrangler.jsonc
 ```
 
@@ -169,16 +169,16 @@ Access 故障时，可从密码管理器临时恢复口令，
 ## 7. 部署
 
 ```bash
-npm run typecheck && npm test
+pnpm run typecheck && pnpm test
 ```
 
 发布前还要运行仓库要求的 lint/格式和 secret 检查：
 
 ```bash
-npm run lint
-npm run format:check
+pnpm run lint
+pnpm run format:check
 node scripts/secret-scan.mjs --history
-npx wrangler deploy
+pnpm exec wrangler deploy
 ```
 
 这些检查使用仓库的合成/stub 验证方式，

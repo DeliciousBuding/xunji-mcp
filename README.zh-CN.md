@@ -68,10 +68,10 @@ flowchart LR
 ```bash
 git clone https://github.com/DeliciousBuding/xunji-mcp.git
 cd xunji-mcp
-npm install
+pnpm install
 cp wrangler.example.jsonc wrangler.jsonc
-npx wrangler types
-npm run check
+pnpm exec wrangler types
+pnpm run check
 ```
 
 然后按[部署指南](docs/deployment.zh-CN.md)创建 KV 与 D1，配置 HTTPS 域名和本人身份验证，并通过 Wrangler 的 secret 输入配置密钥。私有 `wrangler.jsonc` 已被 Git 忽略。

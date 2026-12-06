@@ -68,10 +68,10 @@ You need Node.js 20+, a Cloudflare account, and a training Open API key from Xun
 ```bash
 git clone https://github.com/DeliciousBuding/xunji-mcp.git
 cd xunji-mcp
-npm install
+pnpm install
 cp wrangler.example.jsonc wrangler.jsonc
-npx wrangler types
-npm run check
+pnpm exec wrangler types
+pnpm run check
 ```
 
 Then follow [the deployment guide](docs/deployment.md) to create KV and D1, configure your HTTPS origin and operator gate, and provide secrets through Wrangler's secret input. Your private `wrangler.jsonc` is gitignored.

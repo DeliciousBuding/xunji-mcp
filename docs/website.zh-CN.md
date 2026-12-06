@@ -18,7 +18,7 @@ GitHub Pages 主页提供公开的中英文项目介绍，使用合成示例并�
 | `.github/workflows/pages.yml` | GitHub Pages 构建与发布        |
 
 ```bash
-npm run site:build
+pnpm run site:build
 ```
 
 构建输出 `dist/site/index.html`、`dist/site/zh/index.html`，以及本地 CSS、JavaScript、图片、sitemap 和 robots.txt。`dist/` 已被 Git 忽略。仅需 Node.js，不需要服务进程、密钥或上游请求。
@@ -51,8 +51,8 @@ README 将 2× PNG 以最大 1280 CSS 像素宽度展示，GitHub 根据正文�
 安装开发依赖及 Edge 浏览器后，可复现 PNG：
 
 ```bash
-npm ci
-npm run cover:render
+pnpm install --frozen-lockfile
+pnpm run cover:render
 ```
 
 `playwright-core` 以隐藏方式启动本地浏览器，从磁盘打开 `site/cover.html`，

@@ -30,6 +30,7 @@ const SKIP_FILES = new Set([
   'worker-configuration.d.ts',
   '.dev.vars',
   'package-lock.json',
+  'pnpm-lock.yaml',
 ]);
 const SKIP_EXT = /\.(png|jpg|jpeg|gif|webp|ico|woff2?|ttf|zip|gz|tgz)$/i;
 

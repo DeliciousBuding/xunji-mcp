@@ -21,7 +21,7 @@
 
 ## 工程
 
-- 运行 `npm run typecheck && npm test`；测试在 workerd 中通过 `@cloudflare/vitest-pool-workers` 执行，上游 HTTP 必须用 stub，不得访问真实账号。
+- 运行 `pnpm run typecheck && pnpm test`；测试在 workerd 中通过 `@cloudflare/vitest-pool-workers` 执行，上游 HTTP 必须用 stub，不得访问真实账号。
 - 契约或行为变化时同步 `docs/`、`docs/acceptance.md` 与 `CHANGELOG.md`。
 - 提交前跑 `node scripts/secret-scan.mjs --history`；公开仓库不得出现真实域名、邮箱、Key、账号或训练记录。
 - 范围工具必须保持有界：≤31 天概览/统计、≤62 天动作历史、每次最多 2 次未命中上游读取，并显式返回 `pending`/`deferred`。

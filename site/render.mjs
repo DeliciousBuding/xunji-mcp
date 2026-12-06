@@ -44,7 +44,7 @@ export function renderPage(language, version) {
       )
       .join('')}</div>`;
   const setup =
-    'npm install\ncp wrangler.example.jsonc wrangler.jsonc\nnpx wrangler types\nnpm run check';
+    'pnpm install\ncp wrangler.example.jsonc wrangler.jsonc\npnpm exec wrangler types\npnpm run check';
 
   return `<!doctype html>
 <html lang="${c.lang}">

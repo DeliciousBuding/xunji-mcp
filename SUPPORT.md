@@ -19,7 +19,7 @@
 - Whether `/authorize` uses Cloudflare Access or a passphrase; whether writes,
   the index or the optional UI are enabled.
 - The tool name, redacted error code and a synthetic reproduction.
-- Checks you actually ran, with their scope. For source changes, `npm run check`
+- Checks you actually ran, with their scope. For source changes, `pnpm run check`
   is the local check suite.
 
 Exclude API keys, OAuth tokens, real records or aggregates, account identifiers,

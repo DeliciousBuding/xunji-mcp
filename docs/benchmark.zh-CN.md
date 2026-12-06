@@ -2,7 +2,7 @@
 
 [English](benchmark.md) | [简体中文](benchmark.zh-CN.md)
 
-已有结果使用确定性的合成历史数据，通过 `npm run bench` 在本地 workerd
+已有结果使用确定性的合成历史数据，通过 `pnpm run bench` 在本地 workerd
 （Miniflare + D1）中测得。本次文档更新没有重跑基准，不涉及真实训练数据。
 
 ## 结果
@@ -50,8 +50,8 @@
 ## 复现
 
 ```bash
-npm run bench            # 365 days
-BENCH_DAYS=1095 npm run bench
+pnpm run bench            # 365 days
+BENCH_DAYS=1095 pnpm run bench
 ```
 
 这些命令运行本地合成基准，不是生产探测。

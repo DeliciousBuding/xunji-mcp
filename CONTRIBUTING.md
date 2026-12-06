@@ -23,11 +23,11 @@ Community participation follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 ## Development
 
 ```bash
-npm ci
+pnpm install --frozen-lockfile
 cp wrangler.example.jsonc wrangler.jsonc
-npm run cf-typegen
-npm run typecheck
-npm test
+pnpm run cf-typegen
+pnpm run typecheck
+pnpm test
 node scripts/secret-scan.mjs --history
 ```
 
@@ -38,7 +38,7 @@ so the scanner can flag it without hardcoding a personal hostname.
 Tests run inside workerd through `@cloudflare/vitest-pool-workers`. Upstream
 HTTP is stubbed; no test touches a real Xunji account.
 
-`npm run check` also runs lint and formatting checks. For a documentation-only
+`pnpm run check` also runs lint and formatting checks. For a documentation-only
 change, format the changed Markdown and check its links; report only the checks
 you ran. Do not run production probes to validate prose.
 

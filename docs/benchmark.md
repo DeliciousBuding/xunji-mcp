@@ -2,7 +2,7 @@
 
 [English](benchmark.md) | [简体中文](benchmark.zh-CN.md)
 
-The existing results were measured with `npm run bench` in local workerd
+The existing results were measured with `pnpm run bench` in local workerd
 (Miniflare + D1), using deterministic synthetic history. This documentation
 update did not rerun the benchmark. No real training data is involved.
 
@@ -57,8 +57,8 @@ an all-history result; the benchmark starts with complete local coverage.
 ## Reproduce
 
 ```bash
-npm run bench            # 365 days
-BENCH_DAYS=1095 npm run bench
+pnpm run bench            # 365 days
+BENCH_DAYS=1095 pnpm run bench
 ```
 
 These commands run a synthetic local benchmark, not a production probe.

@@ -16,7 +16,7 @@ Run deployment commands only against infrastructure you control.
 Install the repository dependencies and create the private configuration:
 
 ```bash
-npm ci
+pnpm install --frozen-lockfile
 cp wrangler.example.jsonc wrangler.jsonc
 ```
 
@@ -178,17 +178,17 @@ Access JWT gets 403.
 ## 7. Deploy
 
 ```bash
-npm run typecheck && npm test
+pnpm run typecheck && pnpm test
 ```
 
 Before publishing, also run the repository's required lint/format and secret
 checks:
 
 ```bash
-npm run lint
-npm run format:check
+pnpm run lint
+pnpm run format:check
 node scripts/secret-scan.mjs --history
-npx wrangler deploy
+pnpm exec wrangler deploy
 ```
 
 These checks use the repository's synthetic/stubbed verification path.

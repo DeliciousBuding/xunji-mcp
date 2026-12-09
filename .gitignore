@@ -4,8 +4,10 @@
 .env.*
 .dev.vars
 wrangler.jsonc
+cloudflare.deployment.ts
 .local/
 .wrangler/
+.cloudflare/
 node_modules/
 dist/
 coverage/

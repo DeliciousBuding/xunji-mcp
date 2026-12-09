@@ -24,7 +24,8 @@ Community participation follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ```bash
 pnpm install --frozen-lockfile
-cp wrangler.example.jsonc wrangler.jsonc
+cp cloudflare.deployment.example.ts cloudflare.deployment.ts
+cp wrangler.example.jsonc wrangler.jsonc   # still read by the vitest Workers pool
 pnpm run cf-typegen
 pnpm run typecheck
 pnpm test

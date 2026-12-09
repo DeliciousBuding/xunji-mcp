@@ -21,7 +21,8 @@
 
 ```bash
 pnpm install --frozen-lockfile
-cp wrangler.example.jsonc wrangler.jsonc
+cp cloudflare.deployment.example.ts cloudflare.deployment.ts
+cp wrangler.example.jsonc wrangler.jsonc   # 仍被 vitest Workers pool 读取
 pnpm run cf-typegen
 pnpm run typecheck
 pnpm test

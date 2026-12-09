@@ -29,8 +29,11 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "dev": "cf dev",
+    "build": "cf build",
+    "deploy": "ops-cli cloudflare cf --execute -- deploy",
+    "deploy:dry": "cf deploy --dry-run",
+    "triggers:dry": "cf workers triggers deploy --dry-run --prebuilt",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -39,7 +42,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm test",
-    "cf-typegen": "wrangler types",
+    "cf-typegen": "cf workers types",
     "secret-scan": "node scripts/secret-scan.mjs --history",
     "smoke": "node --experimental-strip-types scripts/smoke.ts",
     "bench": "node bench/run.mjs",
@@ -53,9 +56,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.1",
     "@cloudflare/vitest-pool-workers": "^0.23.0",
     "@eslint/js": "^9.39.1",
     "@types/node": "^26.6.6",
+    "cf": "^1.0.0",
     "eslint": "^9.39.1",
     "globals": "^16.5.0",
     "gpt-tokenizer": "^3.4.0",
@@ -63,6 +68,7 @@
     "prettier": "^3.10.1",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.2",
+    "vite": "^8.4.2",
     "vitest": "^4.1.12",
     "wrangler": "^4.127.1"
   },

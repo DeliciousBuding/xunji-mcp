@@ -8,7 +8,7 @@ Run deployment commands only against infrastructure you control.
 
 ## 1. Prerequisites
 
-- Node 20+ and Wrangler 4.
+- Node 20+ and the Cloudflare CLI `cf` 1.0 with the Cloudflare Vite plugin 2.0.
 - A Cloudflare zone you control.
 - A Xunji Open API key from the Xunji app (training-data skill).
 - Optional but recommended: a Cloudflare Access application for `/authorize`.
@@ -17,34 +17,40 @@ Install the repository dependencies and create the private configuration:
 
 ```bash
 pnpm install --frozen-lockfile
-cp wrangler.example.jsonc wrangler.jsonc
+cp cloudflare.deployment.example.ts cloudflare.deployment.ts
 ```
 
-Keep `wrangler.jsonc` out of Git. Preserve the example's KV, D1, Durable Object
-bindings and migration declarations when editing deployment values.
+Keep `cloudflare.deployment.ts` out of Git. It carries the deployment values
+(public origin, operator allowlist, custom domain, KV and D1 ids); everything
+else lives in the committed `cloudflare.config.ts`.
+
+The private `wrangler.jsonc` (copied from `wrangler.example.jsonc`) is still
+read by the test harness: `@cloudflare/vitest-pool-workers` 0.23 loads Wrangler
+configuration only, so `pnpm test` needs it until the Wrangler configuration is
+removed. Keep both private files on the same values.
 
 ## 2. Create the two KV namespaces
 
 ```bash
-npx wrangler kv namespace create OAUTH_KV
-npx wrangler kv namespace create CACHE_KV
+ops-cli cloudflare cf --execute -- kv namespaces create --title OAUTH_KV
+ops-cli cloudflare cf --execute -- kv namespaces create --title CACHE_KV
 ```
 
-Copy the returned namespace IDs into the private `wrangler.jsonc`.
-Do not publish them as a verification result.
+Copy the returned namespace IDs into the private `cloudflare.deployment.ts`
+(`oauthKvId`, `cacheKvId`). Do not publish them as a verification result.
 
 ## 3. Create the derived index (D1)
 
 ```bash
-npx wrangler d1 create xunji-mcp-index
-# copy the returned ID into wrangler.jsonc d1_databases[0].database_id
-npx wrangler d1 migrations apply xunji-mcp-index --remote
+ops-cli cloudflare cf --execute -- d1 create xunji-mcp-index
+# copy the returned ID into cloudflare.deployment.ts d1Id
+ops-cli cloudflare cf --execute -- d1 migrations apply <D1_ID> --dir migrations
 ```
 
-The example binds D1 as `DB`, `UpstreamGate` as `UPSTREAM_GATE`, and
-`ScanCoordinator` as `SCAN_COORDINATOR`. It declares SQLite Durable Object
-migrations `v1`/`v2` and D1 migrations under `migrations/`; deploy with those
-bindings intact.
+The committed configuration binds D1 as `DB`, `UpstreamGate` as `UPSTREAM_GATE`,
+and `ScanCoordinator` as `SCAN_COORDINATOR`. It declares both SQLite Durable
+Object classes in `worker.exports` and keeps D1 migrations under `migrations/`;
+deploy with those bindings intact.
 
 D1 stores derived facts, scan state and cache/scan budget counters. It can be
 rebuilt by a backfill without changing Xunji. Removing it also removes those
@@ -54,31 +60,27 @@ is additionally required for history controls.
 
 ## 4. Configure the worker
 
-Merge these settings into `wrangler.jsonc`; this fragment does not replace the
-bindings and migrations in the example:
+`cloudflare.config.ts` holds the committed shape: Worker name, entrypoint,
+compatibility date and flags, `workersDev: false`, observability, the custom
+domain, the cron trigger, the non-private variables, the KV/D1/Durable Object
+bindings, the `worker.exports` Durable Object classes and the declared secrets.
+Only the deployment values come from the private module:
 
-```jsonc
-{
-  "vars": {
-    "PUBLIC_ORIGIN": "https://exercise.example.com",
-    "MCP_RESOURCE_PATH": "/mcp",
-    "ALLOWED_USER_EMAILS": "you@example.com",
-    "ENABLED_DATA_DOMAINS": "train",
-    "WRITE_TOOLS_ENABLED": "false",
-    "UPSTREAM_TIMEOUT_MS": "15000",
-    "KV_WRITE_DAILY_BUDGET": "300",
-    "SCAN_DAILY_LIMIT": "100",
-    "MCP_UI_ENABLED": "false",
-  },
-  "workers_dev": false,
-  "triggers": { "crons": ["10 16 * * *"] },
-  "routes": [{ "pattern": "exercise.example.com", "custom_domain": true }],
-}
+```ts
+// cloudflare.deployment.ts (git-ignored)
+export const deployment = {
+  publicOrigin: 'https://exercise.example.com',
+  allowedUserEmails: 'you@example.com',
+  customDomain: 'exercise.example.com',
+  oauthKvId: '<OAUTH_KV_ID>',
+  cacheKvId: '<CACHE_KV_ID>',
+  d1Id: '<D1_ID>',
+} as const;
 ```
 
 `PUBLIC_ORIGIN` is the OAuth issuer and the resource origin. It must match the
 public URL exactly; OAuth clients compare it as a string. Use the canonical
-HTTPS origin without a trailing slash. The example enables
+HTTPS origin without a trailing slash. The configuration enables
 `global_fetch_strictly_public`, required for provider-managed CIMD fetching.
 
 `ENABLED_DATA_DOMAINS` defaults to `train`. Body/nutrition tools need both an
@@ -88,7 +90,8 @@ live-verified; do not treat adding a key as verification.
 ## 5. Secrets
 
 ```bash
-printf '%s' "$XUNJI_KEY_READ_FROM_YOUR_OWN_STORE" | npx wrangler secret put XUNJI_API_KEY
+printf '%s' "$XUNJI_KEY_READ_FROM_YOUR_OWN_STORE" | \
+  ops-cli cloudflare cf --execute -- workers secrets update XUNJI_API_KEY --worker xunji-mcp --type secret_text
 ```
 
 Never pass a key as a command-line argument; it lands in shell history and
@@ -99,21 +102,27 @@ Choose the operator gate in the next section. For a deployment without Access,
 use a high-entropy passphrase:
 
 ```bash
-printf '%s' "$OWNER_PASSPHRASE" | npx wrangler secret put OWNER_PASSPHRASE
+printf '%s' "$OWNER_PASSPHRASE" | \
+  ops-cli cloudflare cf --execute -- workers secrets update OWNER_PASSPHRASE --worker xunji-mcp --type secret_text
 ```
 
 Optional operator endpoints for backfill, index status and tool inventory:
 
 ```bash
-printf '%s' "$ADMIN_TOKEN" | npx wrangler secret put ADMIN_TOKEN
+printf '%s' "$ADMIN_TOKEN" | \
+  ops-cli cloudflare cf --execute -- workers secrets update ADMIN_TOKEN --worker xunji-mcp --type secret_text
 ```
 
 For Access mode instead of the passphrase:
 
 ```bash
-npx wrangler secret put ACCESS_TEAM_DOMAIN   # team.cloudflareaccess.com
-npx wrangler secret put ACCESS_AUD           # the Access application AUD tag
+ops-cli cloudflare cf --execute -- workers secrets update ACCESS_TEAM_DOMAIN --worker xunji-mcp --type secret_text   # team.cloudflareaccess.com
+ops-cli cloudflare cf --execute -- workers secrets update ACCESS_AUD --worker xunji-mcp --type secret_text           # the Access application AUD tag
 ```
+
+Secrets declared with `bindings.secret()` in `cloudflare.config.ts` are kept by
+`cf deploy`; no `--secrets-file` is needed. Declare any additional secret the
+Worker reads the same way.
 
 `ALLOWED_USER_EMAILS` is a comma-separated private allowlist. Access mode
 requires a matching entry; an empty allowlist cannot authorize anyone.
@@ -121,7 +130,7 @@ Passphrase mode uses the first allowlist entry for its label/subject if present,
 otherwise a fallback operator identity.
 
 Optional independent keys are `XUNJI_BODY_KEY`, `XUNJI_FOOD_KEY` and
-`XUNJI_FOOD_SEARCH_KEY`. If configuring one, use `wrangler secret put`, verify
+`XUNJI_FOOD_SEARCH_KEY`. If configuring one, use `cf workers secrets update`, verify
 its read contract privately, and enable `body` or `nutrition` deliberately.
 Keep all domain keys tied to the deployment's one operator account.
 
@@ -152,8 +161,8 @@ Two settings are easy to miss and both widen the gate:
 **Disable the `workers.dev` route.** Access policies are attached to a hostname.
 The default `https://<worker>.<account>.workers.dev` address bypasses the Access
 application even when the custom domain is protected. Disable it in
-**Workers & Pages → the Worker → Settings → Domains & Routes**, or set
-`"workers_dev": false` in `wrangler.jsonc` and redeploy. Check that the alternate
+**Workers & Pages → the Worker → Settings → Domains & Routes**, or keep
+`workersDev: false` in `cloudflare.config.ts` and redeploy. Check that the alternate
 hostname has no active route; a deployment-specific probe can use:
 
 ```bash
@@ -166,7 +175,7 @@ key that works from any entry point that reaches the Worker. With Access in
 place, delete it:
 
 ```bash
-npx wrangler secret delete OWNER_PASSPHRASE
+ops-cli cloudflare cf --execute -- workers secrets delete OWNER_PASSPHRASE --worker xunji-mcp
 ```
 
 A temporary passphrase can be restored from a password manager if Access
@@ -188,7 +197,9 @@ checks:
 pnpm run lint
 pnpm run format:check
 node scripts/secret-scan.mjs --history
-pnpm exec wrangler deploy
+pnpm run deploy:dry      # cf deploy --dry-run: builds and prints the bindings
+pnpm run triggers:dry    # cf workers triggers deploy --dry-run --prebuilt
+pnpm run deploy          # ops-cli cloudflare cf --execute -- deploy
 ```
 
 These checks use the repository's synthetic/stubbed verification path.
@@ -275,9 +286,16 @@ tokens that already carry write scope.
 
 ## Rollback
 
-Use `wrangler versions` to inspect version history and
-`wrangler rollback [version-id]` to restore a previous Worker version.
-Check Wrangler's output and the active version after a configuration or secret
+Use `cf workers versions list --worker xunji-mcp` to inspect version history and
+`cf workers deployments list --worker xunji-mcp` for the active deployment. Restore a
+previous version by creating a deployment for it:
+
+```bash
+ops-cli cloudflare cf --execute -- workers deployments create --worker xunji-mcp \
+  --strategy percentage --versions '[{"version_id":"<VERSION_ID>","percentage":100}]'
+```
+
+Check the command's output and the active version after a configuration or secret
 change; do not infer activation from a local edit.
 
 A Worker rollback does not undo upstream writes, D1 scan changes or OAuth KV

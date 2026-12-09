@@ -130,12 +130,12 @@ xunji_get_training_day  {"date":"YYYY-MM-DD"}
 
 ```bash
 # 1. 临时配置高熵口令
-printf '%s' "$NEW_PASSPHRASE" | npx wrangler secret put OWNER_PASSPHRASE
+printf '%s' "$NEW_PASSPHRASE" | ops-cli cloudflare cf --execute -- workers secrets update OWNER_PASSPHRASE --worker xunji-mcp --type secret_text
 
 # 2. 使用口令完成授权确认
 # 3. 修复 Access 应用（策略、AUD、team domain），确认 /authorize
 #    再次转到 Access 登录，然后移除回退口令
-npx wrangler secret delete OWNER_PASSPHRASE
+ops-cli cloudflare cf --execute -- workers secrets delete OWNER_PASSPHRASE --worker xunji-mcp
 ```
 
 即使 Access 设置仍存在，没有 Access 身份时 Worker 也接受有效口令。

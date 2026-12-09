@@ -21,12 +21,14 @@ const SKIP_DIRS = new Set([
   'node_modules',
   '.git',
   '.wrangler',
+  '.cloudflare',
   'dist',
   'coverage',
   '.wrangler-dry',
 ]);
 const SKIP_FILES = new Set([
   'wrangler.jsonc',
+  'cloudflare.deployment.ts',
   'worker-configuration.d.ts',
   '.dev.vars',
   'package-lock.json',

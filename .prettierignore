@@ -1,6 +1,7 @@
 node_modules/
 .wrangler/
 .wrangler-dry/
+.cloudflare/
 coverage/
 dist/
 package-lock.json

@@ -69,12 +69,14 @@ flowchart LR
 git clone https://github.com/DeliciousBuding/xunji-mcp.git
 cd xunji-mcp
 pnpm install
-cp wrangler.example.jsonc wrangler.jsonc
-pnpm exec wrangler types
+cp cloudflare.deployment.example.ts cloudflare.deployment.ts
+pnpm run cf-typegen
 pnpm run check
 ```
 
-然后按[部署指南](docs/deployment.zh-CN.md)创建 KV 与 D1，配置 HTTPS 域名和本人身份验证，并通过 Wrangler 的 secret 输入配置密钥。私有 `wrangler.jsonc` 已被 Git 忽略。
+`pnpm test` 仍读取私有 `wrangler.jsonc`（由 `wrangler.example.jsonc` 复制）：`@cloudflare/vitest-pool-workers` 0.23 只加载 Wrangler 配置，因此在删除 Wrangler 配置前两个私有文件都需要。
+
+然后按[部署指南](docs/deployment.zh-CN.md)创建 KV 与 D1，配置 HTTPS 域名和本人身份验证，并通过 `cf workers secrets update` 配置密钥。私有 `cloudflare.deployment.ts` 已被 Git 忽略。
 
 客户端通过 OAuth 连接 `https://your-domain.example/mcp`，调用 `xunji_capabilities` 后开始回填历史：
 

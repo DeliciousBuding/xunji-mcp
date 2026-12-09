@@ -143,12 +143,12 @@ Recovery is deliberately manual and temporary:
 
 ```bash
 # 1. Temporarily configure a high-entropy passphrase
-printf '%s' "$NEW_PASSPHRASE" | npx wrangler secret put OWNER_PASSPHRASE
+printf '%s' "$NEW_PASSPHRASE" | ops-cli cloudflare cf --execute -- workers secrets update OWNER_PASSPHRASE --worker xunji-mcp --type secret_text
 
 # 2. Complete the consent flow with that passphrase
 # 3. Fix the Access application (policy, AUD, team domain), verify /authorize
 #    redirects to the Access login again, then remove the fallback
-npx wrangler secret delete OWNER_PASSPHRASE
+ops-cli cloudflare cf --execute -- workers secrets delete OWNER_PASSPHRASE --worker xunji-mcp
 ```
 
 The Worker accepts the passphrase when no Access identity is available even

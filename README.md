@@ -69,12 +69,14 @@ You need Node.js 20+, a Cloudflare account, and a training Open API key from Xun
 git clone https://github.com/DeliciousBuding/xunji-mcp.git
 cd xunji-mcp
 pnpm install
-cp wrangler.example.jsonc wrangler.jsonc
-pnpm exec wrangler types
+cp cloudflare.deployment.example.ts cloudflare.deployment.ts
+pnpm run cf-typegen
 pnpm run check
 ```
 
-Then follow [the deployment guide](docs/deployment.md) to create KV and D1, configure your HTTPS origin and operator gate, and provide secrets through Wrangler's secret input. Your private `wrangler.jsonc` is gitignored.
+`pnpm test` still reads the private `wrangler.jsonc` (copy it from `wrangler.example.jsonc`): `@cloudflare/vitest-pool-workers` 0.23 loads Wrangler configuration only, so both private files are needed until the Wrangler configuration is removed.
+
+Then follow [the deployment guide](docs/deployment.md) to create KV and D1, configure your HTTPS origin and operator gate, and provide secrets through `cf workers secrets update`. Your private `cloudflare.deployment.ts` is gitignored.
 
 Connect your client through OAuth at `https://your-domain.example/mcp`, call `xunji_capabilities`, and start a history backfill:
 

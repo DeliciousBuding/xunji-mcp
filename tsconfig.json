@@ -14,13 +14,14 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true
   },
   "include": [
     "src/**/*.ts",
     "test/**/*.ts",
     "scripts/**/*.ts",
-    "worker-configuration.d.ts",
+    ".cloudflare/types/**/*.d.ts",
     "node_modules/@cloudflare/vitest-pool-workers/types/cloudflare-test.d.ts",
     "test/raw.d.ts"
   ]

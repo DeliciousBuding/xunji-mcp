@@ -8,7 +8,7 @@
 
 ## 1. 前置条件
 
-- Node 20+ 和 Wrangler 4。
+- Node 20+ 和 Cloudflare CLI `cf` 1.0（配合 Cloudflare Vite plugin 2.0）。
 - 一个你控制的 Cloudflare zone。
 - 从训记 App 的训练数据 Skill 获取的 Open API Key。
 - 可选但推荐：为 `/authorize` 配置 Cloudflare Access 应用。
@@ -17,32 +17,37 @@
 
 ```bash
 pnpm install --frozen-lockfile
-cp wrangler.example.jsonc wrangler.jsonc
+cp cloudflare.deployment.example.ts cloudflare.deployment.ts
 ```
 
-不要将 `wrangler.jsonc` 提交到 Git。
-修改部署值时，保留示例中的 KV、D1、Durable Object 绑定及迁移声明。
+不要将 `cloudflare.deployment.ts` 提交到 Git。
+它保存部署值（公开 origin、操作者允许名单、自定义域名、KV 与 D1 id）；
+其余配置都在已提交的 `cloudflare.config.ts` 里。
+
+私有 `wrangler.jsonc`（由 `wrangler.example.jsonc` 复制）仍被测试读取：
+`@cloudflare/vitest-pool-workers` 0.23 只加载 Wrangler 配置，
+因此在删除 Wrangler 配置前 `pnpm test` 仍需要它。两个私有文件请保持同一套部署值。
 
 ## 2. 创建两个 KV namespace
 
 ```bash
-npx wrangler kv namespace create OAUTH_KV
-npx wrangler kv namespace create CACHE_KV
+ops-cli cloudflare cf --execute -- kv namespaces create --title OAUTH_KV
+ops-cli cloudflare cf --execute -- kv namespaces create --title CACHE_KV
 ```
 
-将返回的 namespace ID 填入私有 `wrangler.jsonc`，不要将它们作为验证结果发布。
+将返回的 namespace ID 填入私有 `cloudflare.deployment.ts`（`oauthKvId`、`cacheKvId`），不要将它们作为验证结果发布。
 
 ## 3. 创建派生索引（D1）
 
 ```bash
-npx wrangler d1 create xunji-mcp-index
-# 将返回的 ID 填入 wrangler.jsonc 的 d1_databases[0].database_id
-npx wrangler d1 migrations apply xunji-mcp-index --remote
+ops-cli cloudflare cf --execute -- d1 create xunji-mcp-index
+# 将返回的 ID 填入 cloudflare.deployment.ts 的 d1Id
+ops-cli cloudflare cf --execute -- d1 migrations apply <D1_ID> --dir migrations
 ```
 
-示例将 D1 绑定为 `DB`、`UpstreamGate` 绑定为 `UPSTREAM_GATE`，
+已提交的配置将 D1 绑定为 `DB`、`UpstreamGate` 绑定为 `UPSTREAM_GATE`，
 `ScanCoordinator` 绑定为 `SCAN_COORDINATOR`。
-它声明 SQLite Durable Object 迁移 `v1`/`v2`，以及 `migrations/` 下的 D1 迁移；
+它在 `worker.exports` 里声明两个 SQLite Durable Object 类，并保留 `migrations/` 下的 D1 迁移；
 部署时应保留这些绑定。
 
 D1 保存派生数据、扫描状态，以及缓存/扫描预算计数器。
@@ -53,31 +58,25 @@ D1 保存派生数据、扫描状态，以及缓存/扫描预算计数器。
 
 ## 4. 配置 Worker
 
-将以下设置合入 `wrangler.jsonc`；这个片段不能替代示例中的绑定和迁移：
+`cloudflare.config.ts` 保存已提交的形态：Worker 名、入口、兼容日期与标记、`workersDev: false`、observability、自定义域名、cron 触发器、非私有变量、KV/D1/Durable Object 绑定、`worker.exports` 的 Durable Object 类，以及声明的 secrets。
+只有部署值来自私有模块：
 
-```jsonc
-{
-  "vars": {
-    "PUBLIC_ORIGIN": "https://exercise.example.com",
-    "MCP_RESOURCE_PATH": "/mcp",
-    "ALLOWED_USER_EMAILS": "you@example.com",
-    "ENABLED_DATA_DOMAINS": "train",
-    "WRITE_TOOLS_ENABLED": "false",
-    "UPSTREAM_TIMEOUT_MS": "15000",
-    "KV_WRITE_DAILY_BUDGET": "300",
-    "SCAN_DAILY_LIMIT": "100",
-    "MCP_UI_ENABLED": "false",
-  },
-  "workers_dev": false,
-  "triggers": { "crons": ["10 16 * * *"] },
-  "routes": [{ "pattern": "exercise.example.com", "custom_domain": true }],
-}
+```ts
+// cloudflare.deployment.ts（git-ignored）
+export const deployment = {
+  publicOrigin: 'https://exercise.example.com',
+  allowedUserEmails: 'you@example.com',
+  customDomain: 'exercise.example.com',
+  oauthKvId: '<OAUTH_KV_ID>',
+  cacheKvId: '<CACHE_KV_ID>',
+  d1Id: '<D1_ID>',
+} as const;
 ```
 
 `PUBLIC_ORIGIN` 是 OAuth issuer 和资源 origin，必须与公开 URL 精确一致；
 OAuth 客户端按字符串比较。
 使用没有末尾斜杠的规范 HTTPS origin。
-示例启用 `global_fetch_strictly_public`，provider 管理的 CIMD 请求需要这个标记。
+配置启用 `global_fetch_strictly_public`，provider 管理的 CIMD 请求需要这个标记。
 
 `ENABLED_DATA_DOMAINS` 默认为 `train`。
 身体/饮食工具同时需要启用数据域和对应独立 secret。
@@ -86,7 +85,8 @@ OAuth 客户端按字符串比较。
 ## 5. Secrets
 
 ```bash
-printf '%s' "$XUNJI_KEY_READ_FROM_YOUR_OWN_STORE" | npx wrangler secret put XUNJI_API_KEY
+printf '%s' "$XUNJI_KEY_READ_FROM_YOUR_OWN_STORE" | \
+  ops-cli cloudflare cf --execute -- workers secrets update XUNJI_API_KEY --worker xunji-mcp --type secret_text
 ```
 
 不要把 Key 作为命令行参数传入，以免进入 shell 历史和进程列表。
@@ -95,21 +95,26 @@ printf '%s' "$XUNJI_KEY_READ_FROM_YOUR_OWN_STORE" | npx wrangler secret put XUNJ
 身份验证方式见下一节。不使用 Access 的部署采用高熵口令：
 
 ```bash
-printf '%s' "$OWNER_PASSPHRASE" | npx wrangler secret put OWNER_PASSPHRASE
+printf '%s' "$OWNER_PASSPHRASE" | \
+  ops-cli cloudflare cf --execute -- workers secrets update OWNER_PASSPHRASE --worker xunji-mcp --type secret_text
 ```
 
 可选的操作者端点提供回填、索引状态和工具清单：
 
 ```bash
-printf '%s' "$ADMIN_TOKEN" | npx wrangler secret put ADMIN_TOKEN
+printf '%s' "$ADMIN_TOKEN" | \
+  ops-cli cloudflare cf --execute -- workers secrets update ADMIN_TOKEN --worker xunji-mcp --type secret_text
 ```
 
 使用 Access 替代口令时：
 
 ```bash
-npx wrangler secret put ACCESS_TEAM_DOMAIN   # team.cloudflareaccess.com
-npx wrangler secret put ACCESS_AUD           # Access 应用的 AUD tag
+ops-cli cloudflare cf --execute -- workers secrets update ACCESS_TEAM_DOMAIN --worker xunji-mcp --type secret_text   # team.cloudflareaccess.com
+ops-cli cloudflare cf --execute -- workers secrets update ACCESS_AUD --worker xunji-mcp --type secret_text           # Access 应用的 AUD tag
 ```
+
+在 `cloudflare.config.ts` 里用 `bindings.secret()` 声明的 secret 会被 `cf deploy` 保留，不需要 `--secrets-file`。
+Worker 读取的其他 secret 也用同样方式声明。
 
 `ALLOWED_USER_EMAILS` 是逗号分隔的私有允许名单。
 Access 模式必须匹配一个条目；空名单不能授权任何人。
@@ -145,7 +150,7 @@ Worker 独立验证 Access JWT 签名、issuer、audience、有效期和邮箱�
 Access 策略绑定主机名。即使自定义域名已保护，
 默认 `https://<worker>.<account>.workers.dev` 地址仍会绕过 Access 应用。
 在 **Workers & Pages → the Worker → Settings → Domains & Routes** 中禁用，
-或在 `wrangler.jsonc` 设置 `"workers_dev": false` 后重新部署。
+或在 `cloudflare.config.ts` 保持 `workersDev: false` 后重新部署。
 检查备用主机名已无活动路由；部署专用探测可使用：
 
 ```bash
@@ -158,7 +163,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<worker>.<account>.workers.dev/
 Access 配好后删除：
 
 ```bash
-npx wrangler secret delete OWNER_PASSPHRASE
+ops-cli cloudflare cf --execute -- workers secrets delete OWNER_PASSPHRASE --worker xunji-mcp
 ```
 
 Access 故障时，可从密码管理器临时恢复口令，
@@ -178,7 +183,9 @@ pnpm run typecheck && pnpm test
 pnpm run lint
 pnpm run format:check
 node scripts/secret-scan.mjs --history
-pnpm exec wrangler deploy
+pnpm run deploy:dry      # cf deploy --dry-run：构建并打印 bindings
+pnpm run triggers:dry    # cf workers triggers deploy --dry-run --prebuilt
+pnpm run deploy          # ops-cli cloudflare cf --execute -- deploy
 ```
 
 这些检查使用仓库的合成/stub 验证方式，
@@ -259,9 +266,16 @@ upsert 不更新索引，也不会使 full 缓存条目失效。
 
 ## 回滚
 
-用 `wrangler versions` 查看版本历史，用 `wrangler rollback [version-id]`
-恢复之前的 Worker 版本。
-配置或 secret 修改后，应检查 Wrangler 输出和活动版本，
+用 `cf workers versions list --worker xunji-mcp` 查看版本历史，
+用 `cf workers deployments list --worker xunji-mcp` 查看当前部署；
+恢复旧版本时为它创建一次部署：
+
+```bash
+ops-cli cloudflare cf --execute -- workers deployments create --worker xunji-mcp \
+  --strategy percentage --versions '[{"version_id":"<VERSION_ID>","percentage":100}]'
+```
+
+配置或 secret 修改后，应检查命令输出和活动版本，
 不能只凭本地编辑认定已生效。
 
 Worker 回滚不会撤销上游写入、D1 扫描变化或 OAuth KV 变化。

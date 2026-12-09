@@ -8,6 +8,7 @@ export default tseslint.config(
       'node_modules/',
       '.wrangler/',
       '.wrangler-dry/',
+      '.cloudflare/',
       'coverage/',
       'dist/',
       'worker-configuration.d.ts',
